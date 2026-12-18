@@ -11,3 +11,4 @@ hardening-smoke-1
 escalation-noop-ok
 tarball-0.2-verified
 final-v0.2-tarball-ok
+renamed-deeperseek-harness-verified

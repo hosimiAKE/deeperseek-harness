@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Hashline code anchors">
   <defs>
-    <linearGradient id="dshCoderKitHash" x1="7" y1="7" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+    <linearGradient id="deeperseekHarnessHash" x1="7" y1="7" x2="29" y2="29" gradientUnits="userSpaceOnUse">
       <stop stop-color="#3B82F6"/>
       <stop offset="1" stop-color="#14B8A6"/>
     </linearGradient>
   </defs>
-  <g fill="none" stroke="url(#dshCoderKitHash)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="url(#deeperseekHarnessHash)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M13.5 7.5 10.5 28.5"/>
     <path d="M25.5 7.5 22.5 28.5"/>
     <path d="M7 14h22"/>

@@ -1,4 +1,4 @@
-# 扩展 dsh-coder-kit
+# 扩展 deeperseek-harness
 
 这份文档面向要往工具箱里追加编码能力的开发者。目标：**新增一个特性 = 新增一个模块 + 在注册表追加一项**，不修改核心宿主的流程，也不改动已有特性。
 
@@ -45,7 +45,7 @@ index.js
   featureId,    // 你的 id
   definition,   // 你导出的 Feature 对象
   config,       // 已合并默认值、冻结的该特性配置
-  logger,       // { debug, info, warn, error }，自动带 [dsh-coder-kit:<id>] 前缀
+  logger,       // { debug, info, warn, error }，自动带 [deeperseek-harness:<id>] 前缀
 }
 ```
 
@@ -103,7 +103,7 @@ installAgent(api) {
       cleanup()
       throw error
     }
-  }, 'dsh-coder-kit: my-feature')
+  }, 'deeperseek-harness: my-feature')
 }
 ```
 

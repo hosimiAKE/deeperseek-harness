@@ -65,7 +65,7 @@ export function createFeatureHost(ctx, featureDefs, rawConfig, options = {}) {
       featureId: entry.id,
       definition: entry.definition,
       config: entry.config,
-      logger: createLogger(baseLogger, `dsh-coder-kit:${entry.id}`),
+      logger: createLogger(baseLogger, `deeperseek-harness:${entry.id}`),
       ...extras,
     }
   }
@@ -78,7 +78,7 @@ export function createFeatureHost(ctx, featureDefs, rawConfig, options = {}) {
       try {
         installed.teardown()
       } catch (error) {
-        const logger = createLogger(baseLogger, `dsh-coder-kit:${installed.featureId}`)
+        const logger = createLogger(baseLogger, `deeperseek-harness:${installed.featureId}`)
         logger.warn(`cleanup for agent ${String(agent?.id ?? '<unknown>')} failed: ${errorSummary(error)}`)
       }
     }
@@ -93,7 +93,7 @@ export function createFeatureHost(ctx, featureDefs, rawConfig, options = {}) {
 
     for (const entry of enabled) {
       if (typeof entry.definition.installAgent !== 'function') continue
-      const logger = createLogger(baseLogger, `dsh-coder-kit:${entry.id}`)
+      const logger = createLogger(baseLogger, `deeperseek-harness:${entry.id}`)
       try {
         const teardown = entry.definition.installAgent(apiFor(entry, { agent, agentCtx: agent.ctx }))
         if (typeof teardown === 'function') {
@@ -123,7 +123,7 @@ export function createFeatureHost(ctx, featureDefs, rawConfig, options = {}) {
       try {
         setup.cleanup()
       } catch (error) {
-        createLogger(baseLogger, `dsh-coder-kit:${setup.featureId}`).warn(`feature cleanup failed: ${errorSummary(error)}`)
+        createLogger(baseLogger, `deeperseek-harness:${setup.featureId}`).warn(`feature cleanup failed: ${errorSummary(error)}`)
       }
     }
     started = false

@@ -18,7 +18,7 @@ function read(relative) {
 }
 
 const pkg = JSON.parse(read('package.json'))
-check(pkg.name === 'dsh-coder-kit', 'package.json name must be dsh-coder-kit')
+check(pkg.name === 'deeperseek-harness', 'package.json name must be deeperseek-harness')
 check(typeof pkg.version === 'string' && /^\d+\.\d+\.\d+/.test(pkg.version), 'package.json needs a semver version')
 check(pkg.type === 'module', 'package.json must set type=module')
 check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch must point at ./cordis.patch.yml')
@@ -78,8 +78,8 @@ if (existsSync(path.join(root, 'icon.svg'))) {
 
 const patch = existsSync(path.join(root, 'cordis.patch.yml')) ? read('cordis.patch.yml') : ''
 check(/-\s+insert:/.test(patch), 'cordis.patch.yml must insert the plugin row')
-check(/\bid:\s*coder-kit\b/.test(patch), 'cordis.patch.yml must define row id coder-kit')
-check(/^\s*name:\s*['"]?dsh-coder-kit['"]?\s*$/m.test(patch.replace(/\r/g, '')), 'cordis.patch.yml must load name dsh-coder-kit')
+check(/\bid:\s*deeperseek-harness\b/.test(patch), 'cordis.patch.yml must define row id deeperseek-harness')
+check(/^\s*name:\s*['"]?deeperseek-harness['"]?\s*$/m.test(patch.replace(/\r/g, '')), 'cordis.patch.yml must load name deeperseek-harness')
 
 for (const entry of pkg.files ?? []) {
   check(existsSync(path.join(root, entry)), `package.json files entry does not exist: ${entry}`)

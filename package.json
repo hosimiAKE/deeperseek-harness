@@ -1,5 +1,5 @@
 {
-  "name": "dsh-coder-kit",
+  "name": "deeperseek-harness",
   "version": "0.2.0",
   "description": "Practical coding enhancements for DeepSeek Harness, starting with revision-guarded, streaming hashline read/edit tools.",
   "type": "module",

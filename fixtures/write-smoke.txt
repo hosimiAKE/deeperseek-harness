@@ -1,1 +1,2 @@
-write still works
+write remains whole-file, not hashline
+verified after rename

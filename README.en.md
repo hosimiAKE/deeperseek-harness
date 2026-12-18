@@ -1,4 +1,4 @@
-# dsh-coder-kit
+# deeperseek-harness
 
 A practical, extensible coding toolkit for **DeepSeek Harness (DSH)**. Version `0.2.0` ships its first feature, **hashline editing**: every `read` line carries a content-derived line anchor and each read carries a whole-file `file_revision`, so `edit` can reject stale context instead of making the model repeat old code.
 
@@ -12,13 +12,13 @@ A practical, extensible coding toolkit for **DeepSeek Harness (DSH)**. Version `
 
 Requirements: DSH `0.3.0-rc.4` (`engines.dsh: ^0.3.0-rc.4`), Node.js 20+. Host-only bundle; no build step and no third-party runtime dependencies. Two **optional, exact `0.3.0-rc.4` peer dependencies** (`@deepseek-ai/dsh-fs-exec-host` and `@deepseek-ai/dsh-sandbox`) are resolved lazily from the DSH installation only when the corresponding feature path runs.
 
-The downloadable package is [`dist/dsh-coder-kit-0.2.0.tgz`](dist/dsh-coder-kit-0.2.0.tgz) (produced by `npm pack`); its SHA-256 is in the adjacent `.tgz.sha256` file. Install the tarball's absolute path with the DSH plugin manager's `install_bundle`, or from the standard DSH CLI:
+The downloadable package is [`dist/deeperseek-harness-0.2.0.tgz`](dist/deeperseek-harness-0.2.0.tgz) (produced by `npm pack`); its SHA-256 is in the adjacent `.tgz.sha256` file. Install the tarball's absolute path with the DSH plugin manager's `install_bundle`, or from the standard DSH CLI:
 
 ```sh
-dsh plugin --profile desktop add /path/to/dsh-coder-kit-0.2.0.tgz
+dsh plugin --profile desktop add /path/to/deeperseek-harness-0.2.0.tgz
 ```
 
-The bundle appears as **DSH Coder Kit** (Chinese: **DSH 编码工具箱**) with row id `coder-kit`. New sessions pick it up automatically; existing Agents use the new tools from their next model step. Full evidence is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+The bundle appears as **Deeperseek Harness** in both English and Chinese, with row id `deeperseek-harness`. New sessions pick it up automatically; existing Agents use the new tools from their next model step. Full evidence is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Using hashline
 
@@ -48,7 +48,7 @@ file_revision: r1-REPLACED_BY_REAL_READ
   "file_path": "src/demo.js",
   "file_revision": "r1-REPLACED_BY_REAL_READ",
   "edits": [
-    { "type": "replace", "start": "2#C9TE", "content": "const name = 'coder-kit'" },
+    { "type": "replace", "start": "2#C9TE", "content": "const name = 'deeperseek-harness'" },
     { "type": "insert_after", "anchor": "3#7K3M", "content": "console.log('done')" },
     { "type": "append", "content": "// end" }
   ]
@@ -78,8 +78,8 @@ All anchors in a batch refer to the file as originally read. Ranges must not ove
 Override the inserted row in the profile's `cordis.patch.yml` (a patch replaces the whole `config` object):
 
 ```yaml
-- id: coder-kit
-  name: dsh-coder-kit
+- id: deeperseek-harness
+  name: deeperseek-harness
   config:
     features:
       hashline:
@@ -97,9 +97,9 @@ Unknown feature ids, unknown keys, and invalid values fail loudly at load time.
 
 ## Disable or uninstall
 
-- Plugin manager: disable or remove the `dsh-coder-kit` bundle, or toggle its `coder-kit` row.
+- Plugin manager: disable or remove the `deeperseek-harness` bundle, or toggle its plugin row.
 - Temporarily disable only hashline: set `features.hashline.enabled: false` in the row config.
-- Standard DSH CLI: `dsh plugin --profile desktop remove dsh-coder-kit`.
+- Standard DSH CLI: `dsh plugin --profile desktop remove deeperseek-harness`。
 
 The stock `read`, `edit`, and `apply_patch` tools return after disabling or uninstalling.
 

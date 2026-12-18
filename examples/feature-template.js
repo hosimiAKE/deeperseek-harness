@@ -64,7 +64,7 @@ export const exampleFeature = {
         cleanup()
         throw error
       }
-    }, 'dsh-coder-kit: example-feature')
+    }, 'deeperseek-harness: example-feature')
   },
 }
 

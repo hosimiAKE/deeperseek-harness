@@ -1,8 +1,8 @@
-# Bundle patch: insert the Coder Kit Host row. Every capability is a Feature
+# Bundle patch: insert the Deeperseek Harness Host row. Every capability is a Feature
 # composed by src/features/index.js; feature options live under `features`.
 - insert:
-    - id: coder-kit
-      name: dsh-coder-kit
+    - id: deeperseek-harness
+      name: deeperseek-harness
       config:
         features:
           hashline:

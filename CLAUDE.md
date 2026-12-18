@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-本文件是 `dsh-coder-kit` 的项目上下文与开发约定。修改代码前先读完本文件；完成一批工作后同步更新“当前状态”和“验证记录”。
+本文件是 `deeperseek-harness` 的项目上下文与开发约定。修改代码前先读完本文件；完成一批工作后同步更新“当前状态”和“验证记录”。
 
 ## 项目定位
 
@@ -15,7 +15,8 @@
 - 运行目标：DSH `0.3.0-rc.4`（运行中实测版本，`engines.dsh: ^0.3.0-rc.4`）
 - 当前特性：`hashline`
 - 宿主入口：`index.js`；纯 ESM，无构建步骤，无普通第三方运行时依赖。
-- 包名：`dsh-coder-kit`
+- 包名：`deeperseek-harness`（与 bundle 名、patch 行 id 相同）
+- 当前 live 安装：`desktop` profile 已从旧名切换为 `deeperseek-harness`（bundle、patch 行 id、已安装包名一致）。
 - 可选 peerDependencies（精确锁定 `0.3.0-rc.4`，均由 DSH 安装自带、运行时解析）：`@deepseek-ai/dsh-fs-exec-host`、`@deepseek-ai/dsh-sandbox`。
 
 ## 架构与目录
@@ -78,8 +79,8 @@ scripts/check-package.js  manifest/资源/npm pack 文件清单检查
 - Execution host：优先用 `@deepseek-ai/dsh-fs-exec-host` 的 `new ExecHostFiles(ctx.execHosts).files(ctx.execHosts.handle(exec.host.id))`；`ExecHostFiles` 实现 resolve/stat/streamText/readText/writeText/processPath 等。`exec.host` 为 `{ id, cwd? }`；忽略/假装本地会写错文件，必须替代而不是降级。
 - DSH 运行时解析器对 profile 安装的插件与 linked 目录（按 peerDependencies 名称）路由 DSH 随附包。`@deepseek-ai/dsh-fs-exec-host` 与 `@deepseek-ai/dsh-sandbox` 已作为可选 peer 精确声明。
 - 安装/更新/验证用 `plugin_manager`：目录链接适合开发迭代，最终交付必须重新打包 tarball 并在 **tarball 安装**上复测。`application: applied` 与真实工具调用都成功才算通过。
-- 本地 linked 目录开发时 HMR 可能按文件 mtime 增量重载：改动了多个模块后，如发现只重载了部分模块（例如报某个新导出不存在），更新相应源文件 mtime 并 `set_plugin(include:coder-kit, enabled: true)` 重新组合；不要靠重启掩盖问题。最终以 tarball 重装为准。
-- 插件管理器的 `include:coder-kit` 行 id 由 patch 行 `coder-kit` 派生；bundle 名单里名字为 `dsh-coder-kit`。
+- 本地 linked 目录开发时 HMR 可能按文件 mtime 增量重载：改动了多个模块后，如发现只重载了部分模块（例如报某个新导出不存在），更新相应源文件 mtime 并 `set_plugin(include:deeperseek-harness, enabled: true)` 重新组合；不要靠重启掩盖问题。最终以 tarball 重装为准。
+- 插件管理器的 `include:deeperseek-harness` 行 id 由 patch 行 `deeperseek-harness` 派生；bundle 名单里名字为 `deeperseek-harness`。
 
 ## 新增一个特性的步骤
 
@@ -99,7 +100,7 @@ $env:DSH_NODE_EXECUTABLE          # DeepSeek Harness.exe
 
 npm test                           # node:test；纯 Node 20 可跑；runtime 用 fake 注入
 npm run pack:check                 # manifest/locale/icon/patch/文档/实际 npm pack 清单
-npm pack --pack-destination dist   # 生成 dist/dsh-coder-kit-0.2.0.tgz
+npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
 ```
 
 - 真实会话验证至少覆盖：安装生效；read 返回锚点+`file_revision`；edit 正常/过期 revision/过期锚点/new revision；流式大文件；apply_patch 隐藏、write 可用；禁用/重启用恢复；新 Agent 生效；tarball 重装复测。
@@ -109,3 +110,4 @@ npm pack --pack-destination dist   # 生成 dist/dsh-coder-kit-0.2.0.tgz
 
 - 2026-12-18（v0.1.0）：完成首个 hashline 版本，41 项测试通过，真实 DSH 会话验证读/编辑/过期锚点/禁用恢复/新 subagent；记录见 `docs/VERIFICATION.md`。
 - 2026-12-18（v0.2.0 加固）：实现整文件 `file_revision`、流式 read、`editMaxFileBytes`、execution host 接入、单次沙箱提权；测试增加到 54 项（fake runtime 覆盖 exec host/提权/拒绝/策略映射）；当前 live DSH 已实测 read/revision、过期 revision 拒绝、真实 `@deepseek-ai/dsh-sandbox` 导入与校验、提权 no-op 成功。最终 tarball 安装与证据回填以 `docs/VERIFICATION.md` 为准。
+- 2026-12-18（更名复验）：项目更名为 `deeperseek-harness`；54 项测试与 `pack:check` 通过，新 tarball 已安装并复测 hashline `read`/`edit`、过期 revision 拒绝及 `write` 整文件写入；详见 `docs/VERIFICATION.md`。

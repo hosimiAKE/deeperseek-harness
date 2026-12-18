@@ -1,4 +1,4 @@
-# dsh-coder-kit · DSH 编码工具箱
+# deeperseek-harness
 
 面向 **DeepSeek Harness（DSH）** 的实用功能集合，重点强化模型的编码表现与编码全流程。它不是一整块不可拆的功能，而是一个**特性宿主**：每个能力独立成模块，新增功能只需新增特性和注册一行。
 
@@ -14,17 +14,17 @@
 
 - 运行要求：DSH `0.3.0-rc.4`（`engines.dsh: ^0.3.0-rc.4`），Node.js 20+。Host-only bundle，无构建步骤、无第三方运行时依赖。
 - 对 DSH 安装自带的 `@deepseek-ai/dsh-fs-exec-host` 与 `@deepseek-ai/dsh-sandbox` 声明了**可选的、精确锁定 `0.3.0-rc.4` 的 peerDependencies**；仅在使用 execution host 或沙箱提权时由 DSH 运行时解析，不单独打包。
-- 可分发文件：[`dist/dsh-coder-kit-0.2.0.tgz`](dist/dsh-coder-kit-0.2.0.tgz)（由 `npm pack` 生成，解包后是完整 DSH bundle）；SHA-256 见同目录的 `.tgz.sha256` 文件。
+- 可分发文件：[`dist/deeperseek-harness-0.2.0.tgz`](dist/deeperseek-harness-0.2.0.tgz)（由 `npm pack` 生成，解包后是完整 DSH bundle）；SHA-256 见同目录的 `.tgz.sha256` 文件。
 
 在 DSH 中安装 tarball（本会话的 `desktop` profile 就是这样安装的）：
 
 ```powershell
 # 插件管理器：install_bundle，target 为 tarball 的绝对路径
 # 或标准 DSH CLI：
-dsh plugin --profile desktop add "C:\path\to\dsh-coder-kit-0.2.0.tgz"
+dsh plugin --profile desktop add "C:\path\to\deeperseek-harness-0.2.0.tgz"
 ```
 
-安装成功后，Plugins（插件）页面会列出 bundle **DSH 编码工具箱**（英文界面 **DSH Coder Kit**）及插件行 `coder-kit`，也可在页面开关或卸载。新会话自动生效；已有 Agent 在下一次模型步骤使用新的工具定义。
+安装成功后，Plugins（插件）页面会列出 bundle **Deeperseek Harness** 及插件行 `deeperseek-harness`，也可在页面开关或卸载。新会话自动生效；已有 Agent 在下一次模型步骤使用新的工具定义。
 
 完整安装、更新、卸载与真实验证记录见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
@@ -61,7 +61,7 @@ file_revision: r1-REPLACED_BY_REAL_READ
   "file_path": "src/demo.js",
   "file_revision": "r1-REPLACED_BY_REAL_READ",
   "edits": [
-    { "type": "replace", "start": "2#C9TE", "content": "const name = 'coder-kit'" },
+    { "type": "replace", "start": "2#C9TE", "content": "const name = 'deeperseek-harness'" },
     { "type": "insert_after", "anchor": "3#7K3M", "content": "console.log('done')" },
     { "type": "append", "content": "// end" }
   ]
@@ -107,11 +107,11 @@ file_revision: r1-REPLACED_BY_REAL_READ
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml` 覆盖 `coder-kit` 行配置（注意：patch 会替换整份 `config`，按需写全）：
+在 profile 的 `cordis.patch.yml` 覆盖 `deeperseek-harness` 行配置（注意：patch 会替换整份 `config`，按需写全）：
 
 ```yaml
-- id: coder-kit
-  name: dsh-coder-kit
+- id: deeperseek-harness
+  name: deeperseek-harness
   config:
     features:
       hashline:
@@ -129,9 +129,9 @@ file_revision: r1-REPLACED_BY_REAL_READ
 
 ## 卸载与停用
 
-- 插件管理器：移除 `dsh-coder-kit`，或关闭 bundle / `coder-kit` 行。
+- 插件管理器：移除 `deeperseek-harness`，或关闭 bundle / 该插件行。
 - 只想临时关闭 hashline：把配置中的 `features.hashline.enabled` 设为 `false`。
-- 标准 DSH CLI：`dsh plugin --profile desktop remove dsh-coder-kit`。
+- 标准 DSH CLI：`dsh plugin --profile desktop remove deeperseek-harness`。
 
 ## 扩展新功能
 
@@ -167,7 +167,7 @@ file_revision: r1-REPLACED_BY_REAL_READ
 ```powershell
 npm test                           # 引擎、FeatureHost、DSH 适配层与包清单测试
 npm run pack:check                 # 校验 manifest、资源与 npm pack 清单
-npm pack --pack-destination dist   # 生成 dist/dsh-coder-kit-0.2.0.tgz
+npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
 ```
 
 本版本针对 DSH `0.3.0-rc.4` 的真实运行时制作；具体测试数量、命令和安装/验证证据见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。

@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 test('manifest is a zero-dependency DSH bundle with compatible engines and exports', () => {
-  assert.equal(pkg.name, 'dsh-coder-kit')
+  assert.equal(pkg.name, 'deeperseek-harness')
   assert.equal(pkg.version, '0.2.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, './index.js')
@@ -33,7 +33,7 @@ test('manifest is a zero-dependency DSH bundle with compatible engines and expor
 test('host entry derives inject from core and registered feature services', async () => {
   const entry = await import('../index.js')
   const { features } = await import('../src/features/index.js')
-  assert.equal(entry.name, 'dsh-coder-kit')
+  assert.equal(entry.name, 'deeperseek-harness')
   assert.equal(typeof entry.apply, 'function')
   assert.deepEqual(entry.inject, ['tools', 'agents', 'fs', 'workingDirectory'])
   assert.deepEqual(features.map(feature => feature.id), ['hashline'])
@@ -42,11 +42,11 @@ test('host entry derives inject from core and registered feature services', asyn
   assert.equal(typeof features[0].installAgent, 'function')
 })
 
-test('bundle patch inserts the coder-kit row with the hashline feature configured', () => {
+test('bundle patch inserts the deeperseek-harness row with the hashline feature configured', () => {
   const patch = readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8')
   assert.match(patch, /-\s+insert:/)
-  assert.match(patch, /id:\s*coder-kit\b/)
-  assert.match(patch, /name:\s*['"]?dsh-coder-kit['"]?/)
+  assert.match(patch, /id:\s*deeperseek-harness\b/)
+  assert.match(patch, /name:\s*['"]?deeperseek-harness['"]?/)
   assert.match(patch, /hashline:\s*\n\s+enabled:\s*true/)
 })
 
@@ -57,14 +57,14 @@ test('display metadata exists in English and Chinese and the icon is a valid, sm
     assert.ok(json.meta.description.length >= 60, locale)
     assert.ok(!json.meta.detail, 'no detail document is claimed; README is the fallback')
   }
-  assert.match(JSON.parse(readFileSync(path.join(root, 'locale/en.json'), 'utf8')).meta.title, /DSH Coder Kit/)
-  assert.match(JSON.parse(readFileSync(path.join(root, 'locale/zh.json'), 'utf8')).meta.title, /编码工具箱/)
+  assert.match(JSON.parse(readFileSync(path.join(root, 'locale/en.json'), 'utf8')).meta.title, /Deeperseek Harness/)
+  assert.match(JSON.parse(readFileSync(path.join(root, 'locale/zh.json'), 'utf8')).meta.title, /Deeperseek Harness/)
   const icon = readFileSync(path.join(root, 'icon.svg'), 'utf8')
   assert.ok(statSync(path.join(root, 'icon.svg')).size <= 256 * 1024)
   assert.ok(icon.trim().startsWith('<svg'))
   assert.ok(icon.includes('viewBox="0 0 36 36"'))
   assert.ok(!/<script\b|<foreignObject\b|<style\b|\son[a-z]+\s*=|<image\b/i.test(icon))
-  assert.ok(icon.includes('dshCoderKitHash'))
+  assert.ok(icon.includes('deeperseekHarnessHash'))
 })
 
 test('documentation, context files, license, and example feature template ship with the bundle', () => {

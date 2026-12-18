@@ -83,7 +83,7 @@ export const hashlineFeature = {
         cleanup()
         throw error
       }
-    }, 'dsh-coder-kit: hashline')
+    }, 'deeperseek-harness: hashline')
 
     return () => {
       try {

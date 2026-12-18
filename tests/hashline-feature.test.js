@@ -9,7 +9,7 @@ import { DEFAULT_CONFIG, hashlineFeature, validateHashlineConfig } from '../src/
 import { fileRevision, formatAnchor, hashLine } from '../src/hashline/engine.js'
 
 async function tempDir(t) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-coder-kit-'))
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'deeperseek-harness-'))
   t.after(() => fs.rm(dir, { recursive: true, force: true }))
   return dir
 }

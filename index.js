@@ -1,5 +1,5 @@
 /**
- * DSH Coder Kit — Host entry.
+ * Deeperseek Harness — Host entry.
  *
  * A bundle of coding-oriented capabilities for DeepSeek Harness. This entry
  * stays feature-agnostic: features come from src/features/index.js and the
@@ -9,7 +9,7 @@
 import { createFeatureHost } from './src/core/feature-host.js'
 import { features } from './src/features/index.js'
 
-export const name = 'dsh-coder-kit'
+export const name = 'deeperseek-harness'
 
 /**
  * Core needs tools + agents. Every feature contributes its additional Host
@@ -27,5 +27,5 @@ export const inject = Object.freeze([...new Set([
  */
 export function apply(ctx, config) {
   const host = createFeatureHost(ctx, features, config)
-  ctx.effect(() => host.start(), 'dsh-coder-kit: lifecycle')
+  ctx.effect(() => host.start(), 'deeperseek-harness: lifecycle')
 }
