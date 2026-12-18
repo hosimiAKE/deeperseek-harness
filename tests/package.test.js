@@ -10,7 +10,7 @@ const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 test('manifest is a zero-dependency DSH bundle with compatible engines and exports', () => {
   assert.equal(pkg.name, 'deeperseek-harness')
-  assert.equal(pkg.version, '0.2.0')
+  assert.equal(pkg.version, '0.3.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, './index.js')
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
@@ -22,6 +22,11 @@ test('manifest is a zero-dependency DSH bundle with compatible engines and expor
   assert.equal(pkg.peerDependenciesMeta?.['@deepseek-ai/dsh-sandbox']?.optional, true)
   assert.equal(pkg.exports['.'], './index.js')
   assert.equal(pkg.exports['./icon'], './icon.svg')
+  assert.equal(pkg.exports['./client'], './client.js')
+  assert.equal(pkg.dsh?.client?.platform, 'web')
+  assert.ok(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-connection'))
+  assert.ok(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'))
+  assert.ok(pkg.files.includes('client.js'))
   assert.equal(pkg.exports['./locale/*.json'], './locale/*.json')
   assert.ok(pkg.files.includes('src'))
   assert.ok(pkg.files.includes('locale'))
@@ -36,10 +41,14 @@ test('host entry derives inject from core and registered feature services', asyn
   assert.equal(entry.name, 'deeperseek-harness')
   assert.equal(typeof entry.apply, 'function')
   assert.deepEqual(entry.inject, ['tools', 'agents', 'fs', 'workingDirectory'])
-  assert.deepEqual(features.map(feature => feature.id), ['hashline'])
+  assert.deepEqual(features.map(feature => feature.id), ['hashline', 'timeline-compact'])
   assert.equal(new Set(entry.inject).size, entry.inject.length)
-  assert.equal(entry.inject.length, 2 + features[0].services.length)
-  assert.equal(typeof features[0].installAgent, 'function')
+  assert.equal(entry.inject.length, 2 + new Set(features.flatMap(feature => feature.services ?? [])).size)
+  for (const feature of features) {
+    assert.equal(typeof feature.id, 'string')
+    assert.ok(feature.defaultConfig !== undefined)
+    assert.ok(Array.isArray(feature.settings?.fields))
+  }
 })
 
 test('bundle patch inserts the deeperseek-harness row with the hashline feature configured', () => {

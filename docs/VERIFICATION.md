@@ -2,7 +2,38 @@
 
 本文件记录实际执行过的验证；未执行或无法执行的项目会明确标注。日期为本地日期（Asia/Shanghai）。
 
-## 2026-12-18 · 更名 deeperseek-harness 与 tarball 复验（当前版本）
+## 2026-12-18 · v0.3.0 增强功能：时间线压缩与「增强功能」设置页（当前版本）
+
+### 环境与实现依据
+
+- 运行中 DSH：`0.3.0-rc.4`；profile：`desktop`；插件版本：`0.3.0`（包名、bundle、patch 行 id 均为 `deeperseek-harness`）。
+- 对照 DSH 安装版 `compaction-basic` 源码：阈值/溢出自动压缩在开放回合的 `agent/pre-step`（`compactIfNeeded(agent, 'pressure', signal)`）或 `agent/request-error` 的 `context-overflow` 恢复路径发生；`compaction.compactNow()` 经 `agent.runMaintenance` 运行，日志中的压缩事件 `turn` 为 `null`。本特性据此只在 Agent 回到空闲后调用官方 `compactNow()`，不写日志、不改 `timeline` 投影。
+
+### 自动化检查
+
+- `npm test`：**75/75 通过**（Node v20.14.0，`node:test`）。新增 `tests/timeline-compact.test.js` 覆盖触发分类、回合中只记 pending、空闲触发、合并/防重入、busy 重试、cooldown、abort 与监听清理；新增 `tests/settings.test.js` 覆盖快照/内容 revision、提交校验、owner-only RPC、`deeperseek/conflict`、只读与非法值。包清单测试已更新到 0.3.0。
+- `npm run pack:check`：通过。补记本记录前的 0.3.0 tarball 为 26 个文件、63499 字节，SHA-256 `517a3686b488fb2fa7bdf924484d9be59ac5f06716e8ec52036e33618c038f2c`；该 tarball 已安装到 `desktop` profile，结果为 `application: applied`、`warnings: []`、`version: 0.3.0`。本记录补写后又以相同源码快照重新打包并重装，最终大小与 SHA-256 以 `dist/deeperseek-harness-0.3.0.tgz.sha256` 为准。
+
+### 真实设置页读取、保存与恢复
+
+- 经 CUA 打开真实 DSH 窗口的 **设置 → 增强功能**。可访问性树确认页面完整显示两个特性卡片：hashline 的 `readLimit=2000`、`readMaxLineLength=2000`、`readMaxBytes=51200`、`maxEchoAnchors=40`、`maxEdits=100`、`editMaxFileBytes=8388608`、`hideApplyPatch` 开启；timeline-compact 的 `triggerOn` 为“仅任务树更新（推荐）”、`cooldownSeconds=0`。初始“保存更改/放弃更改”均禁用，说明 GET 经真实 Connection RPC 返回并由页面渲染。
+- **保存 #1**：在真实页面把 `cooldownSeconds` 从 0 改为 1，按钮变为可用；点击“保存更改”后页面显示“已保存，设置已生效。”且按钮重新禁用。`C:\Users\86139\.dsh\profiles\desktop\cordis.patch.yml` 中本插件行的 `features.timeline-compact.cooldownSeconds` 随即变为 `1`，其余规范化配置和 hashline 配置保留。这确认保存走真实 owner-only RPC → `configEditor.edit()` → 本插件行持久化，而非直接改 profile。
+- **保存 #2（恢复默认）**：在同一页面把 `cooldownSeconds` 改回 0，再次点击保存并看到“已保存，设置已生效。”；profile 中该值回到 `0`，页面控件同步为 0，保存按钮再次禁用。两次保存都触发插件重载；之后本轮继续通过 hashline `read`/`edit` 正常读写项目文件，确认重载后工具仍可用。
+- 真实 UI 仅修改并保存了 `cooldownSeconds`（0 → 1 → 0），未逐项在真实界面操作其余开关/字段；这些字段的读取已在页面核对。并发冲突（`deeperseek/conflict`）、只读、非法提交值、非 owner 拒绝只有单元测试覆盖，未在真实 UI 中制造。CUA 截图在本环境仍不可用（`WINDOW_CHANGED`），页面可见性与控件值通过真实窗口的可访问性树核实，未做像素级视觉比对。
+
+### 真实时间线更新触发的空闲压缩
+
+验证会话为 `session-46108add-62ba-424e-ac19-bcd91c4ccb5d`；直接读取其 `session.v4.jsonl.zstd` 日志核对事件序列。触发范围使用默认的 `task-updates`（任务树更新），`cooldownSeconds=0`。
+
+1. **首次触发（turn 2 内多次更新合并为一次）**：turn 2 中依次有时间线更新 `plugin:timeline/tree` seq 242、252、694、2405，以及 `plugin:timeline/request`/`report` seq 834/842、1653/1661、2401/2402，但回合内没有任何 `compaction/start`。`turn/end`（turn 2）为 seq 2418、16:40:44.401；仅 25ms 后 `compaction/start` seq 2419、16:40:44.426，`compactionId=f0689905-0e93-4142-b91e-dbd825bc838d`、`turn:null`。随后 `compaction/summary` seq 2421、16:41:25.325，`compaction/end` seq 2423、16:41:25.335，下一轮 `turn/start`（turn 3）seq 2424、16:41:25.344。压缩约 40.9 秒，完全发生在 turn 2 结束之后、turn 3 开始之前。之后真实 `timeline_read` 仍返回完整 7 项任务（状态、进度、备注保留）和全部 3 份时间线报告，`progress` 为 `0.35294117647058826`；随后 `timeline_tasks` 更新成功，证明时间线仍可维护。
+2. **第二次触发（设置重载后再次更新）**：设置保存/恢复完成且本轮再次调用 `timeline_tasks` 写入 `plugin:timeline/tree` seq 2688 后，`turn/end`（turn 3）为 seq 2695、16:46:50.155；仅 15ms 后 `compaction/start` seq 2696、16:46:50.170，`compactionId=d8b29a2e-eb6c-4f09-ac60-df0e9a174bd5`、`turn:null`。`compaction/summary` seq 2698、16:47:19.761，`compaction/end` seq 2700、16:47:19.774，下一轮 `turn/start`（turn 4）seq 2701、16:47:19.821。压缩约 29.6 秒。之后再次 `timeline_read`：7 项任务、`progress` 为 `0.5882352941176471`、3 份报告均完整存在。
+3. **归因**：两次压缩都紧跟在各自 `turn/end` 之后且在下一 `turn/start` 之前，日志标记 `turn:null`；这正是空闲维护 `compactNow()` 的形态，不是需要开放回合的 DSH 自动阈值/溢出压缩。第一次由同一回合多次更新只产生一次压缩，第二次由重载后的新更新再次产生压缩，证明合并与可重复触发均在实际运行中成立。
+
+### 最终 tarball 复验
+
+本节补写后重新运行 `npm test` 与 `npm run pack:check`，再以最终源码快照 `npm pack --pack-destination dist` 并更新同名 `.tgz.sha256`；随后对最终 tarball 再执行 `remove_bundle` → `install_bundle` 并从真实设置页确认读取。最终包大小、SHA-256 与安装结果以交付时的 tarball、sidecar 及本轮最终汇报为准。
+
+## 2026-12-18 · 更名 deeperseek-harness 与 tarball 复验（v0.2.0）
 
 ### 更名与自动化检查
 

@@ -8,6 +8,7 @@
 
 import { createFeatureHost } from './src/core/feature-host.js'
 import { features } from './src/features/index.js'
+import { installSettingsBridge } from './src/core/settings-bridge.js'
 
 export const name = 'deeperseek-harness'
 
@@ -28,4 +29,6 @@ export const inject = Object.freeze([...new Set([
 export function apply(ctx, config) {
   const host = createFeatureHost(ctx, features, config)
   ctx.effect(() => host.start(), 'deeperseek-harness: lifecycle')
+  // Optional: registers the settings page's RPC channel when a Web GUI exists.
+  installSettingsBridge(ctx, host, features)
 }

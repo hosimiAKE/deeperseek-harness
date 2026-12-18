@@ -1,7 +1,7 @@
 {
   "name": "deeperseek-harness",
-  "version": "0.2.0",
-  "description": "Practical coding enhancements for DeepSeek Harness, starting with revision-guarded, streaming hashline read/edit tools.",
+  "version": "0.3.0",
+  "description": "Practical coding enhancements for DeepSeek Harness: hashline read/edit tools and Timeline-triggered context compaction, configurable in DSH Settings.",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -10,10 +10,12 @@
     "./icon": "./icon.svg",
     "./locale/*.json": "./locale/*.json",
     "./features": "./src/features/index.js",
-    "./hashline": "./src/hashline/engine.js"
+    "./hashline": "./src/hashline/engine.js",
+    "./client": "./client.js"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "src",
     "locale",
@@ -41,10 +43,20 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
     }
   },
   "scripts": {
-    "test": "node --test tests/hashline-engine.test.js tests/feature-host.test.js tests/hashline-feature.test.js tests/package.test.js",
+    "test": "node --test tests/hashline-engine.test.js tests/feature-host.test.js tests/hashline-feature.test.js tests/timeline-compact.test.js tests/settings.test.js tests/package.test.js",
     "pack:check": "node scripts/check-package.js"
   },
   "keywords": [
@@ -52,6 +64,7 @@
     "dsh",
     "dsh-plugin",
     "hashline",
+    "compaction",
     "coding-agent",
     "file-editing"
   ],

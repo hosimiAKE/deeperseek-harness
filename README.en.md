@@ -1,21 +1,23 @@
 # deeperseek-harness
 
-A practical, extensible coding toolkit for **DeepSeek Harness (DSH)**. Version `0.2.0` ships its first feature, **hashline editing**: every `read` line carries a content-derived line anchor and each read carries a whole-file `file_revision`, so `edit` can reject stale context instead of making the model repeat old code.
+A practical, extensible coding and workflow toolkit for **DeepSeek Harness (DSH)**. Version `0.3.0` ships **hashline editing** and **compaction after Timeline updates**, with a unified **Settings → Enhancements** page for enabling each feature and tuning its implementation details.
 
 ## Features
 
 | Feature | Default | Behavior |
 |---|---|---|
 | `hashline` | On | Replaces `read`/`edit` with streaming, revision-guarded hashline versions. Hides legacy `apply_patch` while active. Supports execution hosts and one-shot sandbox escalation. `write` is unchanged. |
+| `timeline-compact` | On; needs DSH Timeline enabled | Marks a compaction pending after a qualifying Timeline update and calls that Agent's official `compactNow()` once the Agent is safely idle (normally at the end of the turn). Timeline's log/projection stay intact and later updates trigger it again. |
+| Settings page | Registered automatically | **Settings → Enhancements**: toggle every feature and edit hashline's read/edit limits plus timeline-compact's trigger scope and cooldown. |
 
 ## Install
 
-Requirements: DSH `0.3.0-rc.4` (`engines.dsh: ^0.3.0-rc.4`), Node.js 20+. Host-only bundle; no build step and no third-party runtime dependencies. Two **optional, exact `0.3.0-rc.4` peer dependencies** (`@deepseek-ai/dsh-fs-exec-host` and `@deepseek-ai/dsh-sandbox`) are resolved lazily from the DSH installation only when the corresponding feature path runs.
+Requirements: DSH `0.3.0-rc.4` (`engines.dsh: ^0.3.0-rc.4`), Node.js 20+. Host + Web Client bundle; no build step and no third-party runtime dependencies (the Web Client takes React from DSH's page module loader). Two **optional, exact `0.3.0-rc.4` peer dependencies** (`@deepseek-ai/dsh-fs-exec-host` and `@deepseek-ai/dsh-sandbox`) are resolved lazily from the DSH installation only when the corresponding feature path runs.
 
-The downloadable package is [`dist/deeperseek-harness-0.2.0.tgz`](dist/deeperseek-harness-0.2.0.tgz) (produced by `npm pack`); its SHA-256 is in the adjacent `.tgz.sha256` file. Install the tarball's absolute path with the DSH plugin manager's `install_bundle`, or from the standard DSH CLI:
+The downloadable package is [`dist/deeperseek-harness-0.3.0.tgz`](dist/deeperseek-harness-0.3.0.tgz) (produced by `npm pack`); its SHA-256 is in the adjacent `.tgz.sha256` file. Install the tarball's absolute path with the DSH plugin manager's `install_bundle`, or from the standard DSH CLI:
 
 ```sh
-dsh plugin --profile desktop add /path/to/deeperseek-harness-0.2.0.tgz
+dsh plugin --profile desktop add /path/to/deeperseek-harness-0.3.0.tgz
 ```
 
 The bundle appears as **Deeperseek Harness** in both English and Chinese, with row id `deeperseek-harness`. New sessions pick it up automatically; existing Agents use the new tools from their next model step. Full evidence is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
@@ -73,6 +75,23 @@ All anchors in a batch refer to the file as originally read. Ranges must not ove
 - When DSH binds a call to an execution host (`exec.host`), `read`/`edit` use DSH's `ctx.execHosts` + `ExecHostFiles` on that host with the same version guards and result format. A missing registry/host gives an explicit error; there is no silent local fallback.
 - When local `ctx.fs.sandboxMode` exists, `edit` advertises `sandbox_permissions` (`workspace-write` or `danger-full-access`) and `justification`. Pairing, approval, and effective-mode rules come from DSH's `@deepseek-ai/dsh-sandbox` via `ctx.approval`; the grant is one-shot. Remote requests name the host and directory in the approval reason. Denials return the standard sandbox marker plus retry hint. Without a confining filesystem these fields are not advertised and are rejected if passed.
 
+## Compaction after Timeline updates (`timeline-compact`)
+
+When DSH's **Timeline** plugin and this feature are both enabled:
+
+- The feature watches `plugin:timeline/*` session-log records. The default `triggerOn: task-updates` counts task-tree updates (`tree`, `import`, `import-ready`, `remove`); `all-updates` also counts selection, discussions, priority, delivery, and reports, but never the `request`/`failure` bookkeeping records.
+- Several updates in one turn coalesce into one pending compaction. After a Timeline write it waits until the **Agent is idle (normally the end of the turn)** and then calls the `compaction.compactNow()` service belonging to that Agent's preset. It does not force a compaction in the middle of a turn: DSH snapshots Timeline's `timeline:state` prompt context once per turn and relies on the latest timeline tool results during that turn, so compacting at the turn-end safe point lets the next turn rebuild that state from the intact Timeline projection.
+- `compactNow` is DSH's official idle-maintenance path. It only replaces older model-visible surface history and never truncates the session log or the `timeline` projection. Timeline's task trees, progress, and reports therefore survive compaction, and a later Timeline update triggers a fresh compaction.
+- Queued prompts wait for the maintenance task to settle. Ordinary failures are logged as warnings without blocking or cancelling the session.
+- `cooldownSeconds` adds an optional minimum delay between triggers (default 0); `enabled: false` disables the feature. If DSH's Timeline plugin is off, no Timeline update records arrive and nothing is triggered.
+
+## Settings → Enhancements
+
+- [`src/core/settings-bridge.js`](src/core/settings-bridge.js) exposes owner-only Connection RPC endpoints (`/deeperseek-harness`, `settings/get` and `settings/save`); [`client.js`](client.js) registers the **Enhancements** page in DSH Settings via the `settings.section` slot.
+- Each feature's enable switch and fields come from `settings` metadata on its Feature definition. All seven hashline options are editable, together with timeline-compact's `triggerOn` and `cooldownSeconds`.
+- Saving goes through DSH's `configEditor.edit()`, which writes back to this plugin's own row and reloads the plugin; the plugin never edits `cordis.patch.yml` directly. A content revision prevents a stale page from overwriting another change.
+- Profiles without a Web server, Connection, or config editor simply do not activate the bridge; the features themselves continue to work.
+
 ## Configuration
 
 Override the inserted row in the profile's `cordis.patch.yml` (a patch replaces the whole `config` object):
@@ -91,14 +110,18 @@ Override the inserted row in the profile's `cordis.patch.yml` (a patch replaces 
         maxEdits: 100
         editMaxFileBytes: 8388608
         hideApplyPatch: true
+      timeline-compact:
+        enabled: true
+        triggerOn: task-updates    # task-updates: task tree only; all-updates also selects/discussions/priority/reports
+        cooldownSeconds: 0         # optional minimum seconds between compactions
 ```
 
-Unknown feature ids, unknown keys, and invalid values fail loudly at load time.
+Unknown feature ids, unknown keys, and invalid values fail loudly at load time. Prefer **Settings → Enhancements** for changes: saving writes through DSH's config editor to this plugin's row and reloads the plugin.
 
 ## Disable or uninstall
 
 - Plugin manager: disable or remove the `deeperseek-harness` bundle, or toggle its plugin row.
-- Temporarily disable only hashline: set `features.hashline.enabled: false` in the row config.
+- Temporarily disable a feature: turn it off in **Settings → Enhancements**, or set `features.<id>.enabled: false` in the row config.
 - Standard DSH CLI: `dsh plugin --profile desktop remove deeperseek-harness`。
 
 The stock `read`, `edit`, and `apply_patch` tools return after disabling or uninstalling.
@@ -109,7 +132,7 @@ The stock `read`, `edit`, and `apply_patch` tools return after disabling or unin
 2. Append it to the array in `src/features/index.js`.
 3. Add tests/docs, then run `npm test` and `npm run pack:check`.
 
-A feature may declare `defaultConfig`, `validateConfig`, `services`, `setup`, and `installAgent`. The core host handles defaults, required Host services, existing Agents, future `agent/created` events, Agent disposal, and plugin unload. Bind tools to the plugin `ctx` for injected services and register them in the Agent's `agentCtx`; see [docs/EXTENDING.md](docs/EXTENDING.md) and [`examples/feature-template.js`](examples/feature-template.js). DSH-shipped optional packages should be loaded lazily through `src/integrations/dsh-runtime.js` (or an injectable equivalent) so plain Node tests can use fakes.
+A feature may declare `defaultConfig`, `validateConfig`, `services`, `setup`, and `installAgent`, plus optional `settings: { order, fields }` metadata that exposes its options on the Enhancements page (`integer`, `boolean`, and `enum` fields are supported). The core host handles defaults, required Host services, existing Agents, future `agent/created` events, Agent disposal, and plugin unload. Bind tools to the plugin `ctx` for injected services and register them in the Agent's `agentCtx`; see [docs/EXTENDING.md](docs/EXTENDING.md) and [`examples/feature-template.js`](examples/feature-template.js). DSH-shipped optional packages should be loaded lazily through `src/integrations/dsh-runtime.js` (or an injectable equivalent) so plain Node tests can use fakes.
 
 ## v0.1 limitations fixed in v0.2
 
@@ -118,7 +141,7 @@ A feature may declare `defaultConfig`, `validateConfig`, `services`, `setup`, an
 - `exec.host` calls now run through DSH `ExecHostFiles`.
 - One-shot sandbox escalation (`sandbox_permissions` + `justification`) now follows DSH approval/sandbox rules.
 
-## Known limitations (0.2.0)
+## Known limitations (0.3.0)
 
 - `edit` is an atomic whole-file rewrite with an `editMaxFileBytes` cap; reading is streaming, writing is not.
 - `file_revision` is strict: any concurrent change anywhere in the file invalidates it and requires a re-read.
@@ -126,7 +149,8 @@ A feature may declare `defaultConfig`, `validateConfig`, `services`, `setup`, an
 - The verification environment had no remote execution-host provider configured. Remote paths are covered by injected-provider unit tests; local operations and real DSH sandbox-helper import/validation were verified live.
 - Legacy `apply_patch` is hidden while active; `write` still performs whole-file writes. LSP diagnostics/formatting are not included.
 - Not yet published to npm; install the tarball or a local directory. Publishing requires maintainer credentials.
-- GUI rendering (Plugins page and tool cards) was not screenshot-verified because CUA repeatedly returned `WINDOW_CHANGED`; locale, SVG, and packaged resources were validated statically.
+- `timeline-compact` triggers only at safe idle points (normally turn end), not after every Timeline update inside a long turn; DSH's own threshold/overflow compaction still protects mid-turn context. The summary costs one extra model request, and no history is written when there is no compactable range or no compaction service.
+- CUA's Electron screenshot still fails with `WINDOW_CHANGED`; the Enhancements page was visually checked by capturing this window itself with PrintWindow (see the verification record).
 
 ## Development and verification
 

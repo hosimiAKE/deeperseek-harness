@@ -5,7 +5,9 @@
  */
 
 import { hashlineFeature } from './hashline/index.js'
+import { timelineCompactFeature } from './timeline-compact/index.js'
 
 export const features = Object.freeze([
   hashlineFeature,
+  timelineCompactFeature,
 ])

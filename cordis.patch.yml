@@ -7,3 +7,5 @@
         features:
           hashline:
             enabled: true
+          timeline-compact:
+            enabled: true

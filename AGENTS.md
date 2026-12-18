@@ -11,10 +11,10 @@
 
 ## 当前状态
 
-- 版本：`0.2.0`
+- 版本：`0.3.0`
 - 运行目标：DSH `0.3.0-rc.4`（运行中实测版本，`engines.dsh: ^0.3.0-rc.4`）
-- 当前特性：`hashline`
-- 宿主入口：`index.js`；纯 ESM，无构建步骤，无普通第三方运行时依赖。
+- 当前特性：`hashline`、`timeline-compact`；另有 Web Client 的「增强功能」设置页
+- 入口：Host `index.js`、Web Client `client.js`；纯 ESM（客户端为页面模块加载器脚本），无构建步骤，无普通第三方运行时依赖。
 - 包名：`deeperseek-harness`（与 bundle 名、patch 行 id 相同）
 - 当前 live 安装：`desktop` profile 已从旧名切换为 `deeperseek-harness`（bundle、patch 行 id、已安装包名一致）。
 - 可选 peerDependencies（精确锁定 `0.3.0-rc.4`，均由 DSH 安装自带、运行时解析）：`@deepseek-ai/dsh-fs-exec-host`、`@deepseek-ai/dsh-sandbox`。
@@ -27,11 +27,14 @@ AGENTS.md                 与 CLAUDE.md 同内容的代理入口
 README.md / README.en.md  使用、安装、配置、扩展与限制
 package.json              npm 清单、dsh.bundle 声明、exports、files、可选 peerDependencies
 cordis.patch.yml          插件 bundle 的行声明
-index.js                  Host 入口：读取配置、创建扩展宿主、派生 inject
+index.js                  Host 入口：读取配置、创建扩展宿主、派生 inject；可选注册设置 RPC
+client.js                 Web Client 入口：在 DSH 设置注册「增强功能」页（settings.section + icon）
 src/core/                 配置解析、FeatureHost、Agent 生命周期
 src/features/            各功能模块，每个目录一个独立特性
   hashline/index.js       hashline 特性配置、per-Agent 安装、apply_patch 隐藏
   hashline/tools.js       read/edit 工具定义、revision 校验、exec-host 与提权接入
+  timeline-compact/index.js  时间线记录触发官方 compactNow；空闲调度、合并/重入保护与清理
+  timeline-compact/triggers.js  无 DSH 依赖的 Timeline 记录分类
 src/hashline/engine.js    无 DSH 依赖：锚点、流式窗口、整文件 revision、补丁纯函数
 src/integrations/         DSH 随附可选包的惰性运行时桥（dsh-runtime.js）
 locale/                   插件管理页的本地化标题与说明
@@ -39,6 +42,10 @@ docs/                     扩展指南与验证记录
 tests/                    node:test 单元/集成测试（不连接真实 DSH；runtime 用 fake 注入）
 examples/                 Feature 模板
 scripts/check-package.js  manifest/资源/npm pack 文件清单检查
+src/core/settings.js        设置快照、内容 revision、提交归一化校验
+src/core/settings-bridge.js owner-only Connection RPC（settings/get、settings/save）
+tests/settings.test.js     设置快照/桥接/冲突/只读等单测
+tests/timeline-compact.test.js  触发分类与安全调度单测
 ```
 
 ### 核心不变量
@@ -54,6 +61,8 @@ scripts/check-package.js  manifest/资源/npm pack 文件清单检查
 9. **可配置且报错明确**：新增可调值走 Feature 的 `defaultConfig` + `validateConfig`；未知 id/键/数值错误必须让加载失败，不静默忽略。
 10. **按 Feature 扩展**：在 `src/features/` 新建模块并在 `src/features/index.js` 追加；核心不写特性分支。需要新 Host 服务的 Feature 把服务名放在 `services`，由入口合并进 `inject`。
 11. **DSH 辅助包惰性加载**：需要 DSH 随附可选包时，声明精确版本的可选 peerDependency，只在对应代码路径通过 `src/integrations/dsh-runtime.js` 动态 `import()`。不要顶层静态导入，否则纯 Node 测试无法运行。测试注入 fake runtime；再用真实 DSH 验证导入/语义。
+12. **压缩不得破坏时间线维护**：`timeline-compact` 只在 Agent 空闲的安全点调用该 Agent 所属预设的官方 `compaction.compactNow()`；不得在回合中途切表面，不得改会话日志或 `timeline` 投影。同一回合多次更新合并为一次待处理压缩，单 Agent 防重入，busy 有界重试，失败只记录警告；清理时 abort 并移除监听。
+13. **设置页只走官方通道**：Client 用 `settings.section` 槽位；Host 用 Connection owner-only RPC 通道 `/deeperseek-harness` 和 `configEditor.edit()` 写回本插件行；不得直接改 profile 配置，不得对非 owner 开放，不得吞掉其他插件的配置。
 
 ## hashline 协议（0.2.0）
 
@@ -81,10 +90,14 @@ scripts/check-package.js  manifest/资源/npm pack 文件清单检查
 - 安装/更新/验证用 `plugin_manager`：目录链接适合开发迭代，最终交付必须重新打包 tarball 并在 **tarball 安装**上复测。`application: applied` 与真实工具调用都成功才算通过。
 - 本地 linked 目录开发时 HMR 可能按文件 mtime 增量重载：改动了多个模块后，如发现只重载了部分模块（例如报某个新导出不存在），更新相应源文件 mtime 并 `set_plugin(include:deeperseek-harness, enabled: true)` 重新组合；不要靠重启掩盖问题。最终以 tarball 重装为准。
 - 插件管理器的 `include:deeperseek-harness` 行 id 由 patch 行 `deeperseek-harness` 派生；bundle 名单里名字为 `deeperseek-harness`。
+- 时间线与会话日志：Timeline 把任务树/报告等写入 `plugin:timeline/*`（`ignorable`）记录，`timeline` projection 折叠全部日志而非 surface；因此压缩对 surface 的替换不会丢任务状态。`timeline:state` 的 systemPrompt 快照按回合 signal 缓存，回合内靠最新工具结果补充，所以增强特性只在回合结束后的空闲期压缩，不引入回合中途压缩。
+- 压缩服务的归属：Desktop 将 `compaction-basic` 等隔离在各自 Agent preset 内，根上下文读不到；用 `ctx.get('agentPresets')?.serviceFor(agent, 'compaction')`（可见 `ctx.get('compaction')` 回退）。`compactNow(agent, signal)` 会经 `agent.runMaintenance` 同步占用空闲维护阶段；紧凑失败会抛 `ManualCompactionError`（`code: 'busy'` 等）。
+- 设置页：Client 在 `ctx.slots.inject('settings.section', () => ctx.slots.register({ name:'settings.section', id, order, label, locale, inject }, Component))` 注册；DSH 0.3.0-rc.4 的槽位会传 `t` 与 `inject` 函数返回值。Host 经 `ctx.inject(['connection','webServer'], scope => scope.connection.rpc.handle(channel, handler))` 注册 owner-only RPC；`scopeKeys` 只有 `fiber`，服务要用 `scope.connection` 或其 `get`。保存用 `ctx.fiber.entry` + `ctx.get('configEditor').edit(entry, change)`，普通字段会重载插件，因此保存响应由旧实例返回新快照。
+- 改 plugin 代码后，linked 目录的 Host HMR 不一定自动重载：验证新行为前 `plugin_manager set_plugin(include:deeperseek-harness, enabled: true)`；Client 端可能仍缓存旧 bundle（本轮实测编辑 client.js 后页面未拾取，必要时重新打开会话页/新会话验证）。最终以 tarball 重装为准。
 
 ## 新增一个特性的步骤
 
-1. 建 `src/features/<id>/index.js`，导出 `id`、可选 `defaultConfig`/`defaultEnabled`、`validateConfig`、`services`、`setup(api)`、`installAgent(api)`；需要清理时返回清理函数。
+1. 建 `src/features/<id>/index.js`，导出 `id`、可选 `defaultConfig`/`defaultEnabled`/`validateConfig`/`services`/`setup(api)`/`installAgent(api)`；需要清理时返回清理函数。可选 `settings: { order, fields }` 元数据（字段类型 `integer`/`boolean`/`enum`，`integer` 可带 `min`/`max`）自动出现在「增强功能」页。
 2. 在 `src/features/index.js` 的数组里追加。
 3. 在 `tests/` 写纯函数测试 + 生命周期/集成测试（runtime 用 fake）；更新 README 与本文件“当前状态”/限制。
 4. 运行 `npm test`、`npm run pack:check`，真实安装并用工具探针验证；最后记录验证证据。
@@ -100,10 +113,10 @@ $env:DSH_NODE_EXECUTABLE          # DeepSeek Harness.exe
 
 npm test                           # node:test；纯 Node 20 可跑；runtime 用 fake 注入
 npm run pack:check                 # manifest/locale/icon/patch/文档/实际 npm pack 清单
-npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
+npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.3.0.tgz
 ```
 
-- 真实会话验证至少覆盖：安装生效；read 返回锚点+`file_revision`；edit 正常/过期 revision/过期锚点/new revision；流式大文件；apply_patch 隐藏、write 可用；禁用/重启用恢复；新 Agent 生效；tarball 重装复测。
+- 真实会话验证至少覆盖：安装生效；read 返回锚点+`file_revision`；edit 正常/过期 revision/过期锚点/new revision；流式大文件；apply_patch 隐藏、write 可用；禁用/重启用恢复；新 Agent 生效；tarball 重装复测。v0.3.0 额外覆盖：设置页可见/可读/可保存；timeline-compact 在时间线更新后于空闲点触发官方压缩，压缩后 timeline 投影与任务树仍完整，后续时间线更新再次触发压缩。
 - 文档只写已实现且验证过的行为；未实机验证的限制（如当前环境没有真实远端 exec host provider、审批弹窗需要用户交互）必须明确标注为环境限制并说明已由单元测试覆盖什么。
 
 ## 验证记录
@@ -111,3 +124,4 @@ npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
 - 2026-12-18（v0.1.0）：完成首个 hashline 版本，41 项测试通过，真实 DSH 会话验证读/编辑/过期锚点/禁用恢复/新 subagent；记录见 `docs/VERIFICATION.md`。
 - 2026-12-18（v0.2.0 加固）：实现整文件 `file_revision`、流式 read、`editMaxFileBytes`、execution host 接入、单次沙箱提权；测试增加到 54 项（fake runtime 覆盖 exec host/提权/拒绝/策略映射）；当前 live DSH 已实测 read/revision、过期 revision 拒绝、真实 `@deepseek-ai/dsh-sandbox` 导入与校验、提权 no-op 成功。最终 tarball 安装与证据回填以 `docs/VERIFICATION.md` 为准。
 - 2026-12-18（更名复验）：项目更名为 `deeperseek-harness`；54 项测试与 `pack:check` 通过，新 tarball 已安装并复测 hashline `read`/`edit`、过期 revision 拒绝及 `write` 整文件写入；详见 `docs/VERIFICATION.md`。
+- 2026-12-18（v0.3.0 增强功能）：新增 `timeline-compact` 与「增强功能」设置页；75 项测试与 `pack:check` 通过。真实 DSH 0.3.0-rc.4 / desktop 的设置页读取、`cooldownSeconds` 0→1 保存并写回 profile、恢复 0 再保存均成功（重载后 hashline 仍可用）。真实会话在 turn 2 与 turn 3 结束后均于 25ms/15ms 内出现 `turn:null` 的官方 `compactNow` 压缩，分别约 40.9s/29.6s 后结束；压缩后时间线的 7 项任务、进度与 3 份报告保持完整且可继续更新，证明回合内合并、空闲触发与重载后可重复触发。最终 tarball 重装复验与哈希见 `docs/VERIFICATION.md`。

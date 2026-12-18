@@ -6,6 +6,7 @@
  */
 
 import { resolveFeatureConfigs } from './config.js'
+import { buildSettingsSnapshot } from './settings.js'
 
 function errorSummary(error) {
   return error instanceof Error ? error.message : String(error)
@@ -177,6 +178,10 @@ export function createFeatureHost(ctx, featureDefs, rawConfig, options = {}) {
     /** @internal */
     resolvedConfig(featureId) {
       return resolved.find(entry => entry.id === featureId)?.config
+    },
+    /** JSON-safe effective settings document for the “Enhancements” page. */
+    settingsSnapshot() {
+      return buildSettingsSnapshot(resolved)
     },
   }
 }

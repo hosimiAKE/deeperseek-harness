@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Deeperseek Harness",
-    "description": "面向 DeepSeek Harness 的编码增强集合。hashline 特性用流式、带整文件 revision 保护的版本替换 read 与 edit：read 返回带内容哈希的行锚点（LINE#HASH|内容）和 file_revision；edit 基于锚点原子地批量替换、插入或删除，只要被引用的锚点或 file_revision 过期就拒绝写入。支持 execution host 与单次沙箱提权。write 仍用于新建或整文件覆盖；启用 hashline 时旧的 apply_patch 会被隐藏。关闭该特性或插件即可恢复内置工具。"
+    "description": "面向 DeepSeek Harness 的编码与工作流增强集合。hashline 特性用流式、带整文件 revision 保护的行锚点版本替换 read 与 edit；启用时旧的 apply_patch 会被隐藏。timeline-compact 特性在 DSH 时间线发生实质更新后，等 Agent 回到安全空闲点（通常是本轮结束）调用一次官方 compact，同时保留时间线的完整日志与投影状态，后续更新仍会继续触发。两者都可以在“设置 → 增强功能”中启用、禁用和调整实施细节。"
   }
 }

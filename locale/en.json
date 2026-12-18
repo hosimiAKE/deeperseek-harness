@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Deeperseek Harness",
-    "description": "Practical coding enhancements for DeepSeek Harness. The hashline feature replaces read and edit with streaming, revision-guarded versions: read returns content-hash line anchors (LINE#HASH|content) and a file_revision token; edit applies anchor-based batches atomically and refuses to write when any referenced anchor or the file_revision is stale. It supports execution hosts and one-shot sandbox escalation. write still creates or replaces whole files, and apply_patch is hidden while hashline is enabled. Turn off the feature or the plugin to restore the stock tools."
+    "description": "Practical coding and workflow enhancements for DeepSeek Harness. The hashline feature replaces read and edit with streaming, revision-guarded line-anchor tools and hides apply_patch while active. The timeline-compact feature runs one official DSH compaction after a substantive Timeline update once the Agent is safely idle (normally at the end of the turn); Timeline's log and projection remain intact and later updates keep triggering compactions. Enable, disable, and tune both under Settings → Enhancements."
   }
 }

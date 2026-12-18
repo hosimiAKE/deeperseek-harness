@@ -2,26 +2,27 @@
 
 面向 **DeepSeek Harness（DSH）** 的实用功能集合，重点强化模型的编码表现与编码全流程。它不是一整块不可拆的功能，而是一个**特性宿主**：每个能力独立成模块，新增功能只需新增特性和注册一行。
 
-当前版本 `0.2.0`，首个特性是 **hashline 行锚点编辑**：模型读取文件时拿到每行的内容哈希锚点和整文件 `file_revision`，编辑时用锚点定位并携带 revision。只要被引用的锚点或整文件 revision 与当前内容不再匹配，就拒绝写入，而不是猜测该改哪一行。
+当前版本 `0.3.0`，包含两个增强特性：**hashline 行锚点编辑**与**时间线更新后自动压缩**，并在 DSH 的 **设置 → 增强功能** 页面提供统一的开关与实施细节配置。
 
 ## 当前特性
 
 | 特性 | 状态 | 行为 |
 |---|---|---|
 | `hashline` | 默认启用 | 用流式、revision 保护的 hashline 版本替换 `read`、`edit`；启用时隐藏旧的 `apply_patch`。`write` 保持原有用途。支持 execution host 与单次沙箱提权参数。 |
-
+| `timeline-compact` | 默认启用；需 DSH 时间线启用 | 时间线任务树等状态写入后标记待压缩；Agent 回到安全空闲点（通常是本轮结束）时调用该 Agent 所属预设的官方 `compactNow()` 一次，保留时间线日志/投影并可重复触发。 |
+| 设置页 | 自动注册 | **设置 → 增强功能**：每个增强特性可开关，可编辑 hashline 的读取/编辑限制与 timeline-compact 的触发范围、冷却间隔。 |
 ## 安装
 
-- 运行要求：DSH `0.3.0-rc.4`（`engines.dsh: ^0.3.0-rc.4`），Node.js 20+。Host-only bundle，无构建步骤、无第三方运行时依赖。
+- 运行要求：DSH `0.3.0-rc.4`（`engines.dsh: ^0.3.0-rc.4`），Node.js 20+。Host + Web Client bundle，无构建步骤、无第三方运行时依赖。Web Client 只从页面模块加载器获取 React。
 - 对 DSH 安装自带的 `@deepseek-ai/dsh-fs-exec-host` 与 `@deepseek-ai/dsh-sandbox` 声明了**可选的、精确锁定 `0.3.0-rc.4` 的 peerDependencies**；仅在使用 execution host 或沙箱提权时由 DSH 运行时解析，不单独打包。
-- 可分发文件：[`dist/deeperseek-harness-0.2.0.tgz`](dist/deeperseek-harness-0.2.0.tgz)（由 `npm pack` 生成，解包后是完整 DSH bundle）；SHA-256 见同目录的 `.tgz.sha256` 文件。
+- 可分发文件：[`dist/deeperseek-harness-0.3.0.tgz`](dist/deeperseek-harness-0.3.0.tgz)（由 `npm pack` 生成，解包后是完整 DSH bundle）；SHA-256 见同目录的 `.tgz.sha256` 文件。
 
 在 DSH 中安装 tarball（本会话的 `desktop` profile 就是这样安装的）：
 
 ```powershell
 # 插件管理器：install_bundle，target 为 tarball 的绝对路径
 # 或标准 DSH CLI：
-dsh plugin --profile desktop add "C:\path\to\deeperseek-harness-0.2.0.tgz"
+dsh plugin --profile desktop add "C:\path\to\deeperseek-harness-0.3.0.tgz"
 ```
 
 安装成功后，Plugins（插件）页面会列出 bundle **Deeperseek Harness** 及插件行 `deeperseek-harness`，也可在页面开关或卸载。新会话自动生效；已有 Agent 在下一次模型步骤使用新的工具定义。
@@ -105,6 +106,23 @@ file_revision: r1-REPLACED_BY_REAL_READ
 - 启用 `hashline` 时通过 per-Agent 工具限制隐藏 `apply_patch`；`write` 仍然可用（新建或整文件覆盖）。
 - 关闭插件或关闭 `hashline` 特性、卸载插件后，内置 `read` / `edit` / `apply_patch` 自动恢复。
 
+## 时间线更新后自动压缩（timeline-compact）
+
+启用 DSH 的「时间线」功能且本特性开启时：
+
+- 监听会话日志中的 `plugin:timeline/*` 更新记录。默认 `triggerOn: task-updates` 只把任务树更新（`tree`、`import`、`import-ready`、`remove`）算作触发；设为 `all-updates` 还会计入选择、讨论、优先级、报告等用户可见变更，但永远不计入 `request` / `failure` 记账记录。
+- 同一回合内的多次更新合并为一次待处理压缩。时间线写入后，**等 Agent 回到空闲（通常是本轮结束）才调用该 Agent 所属预设的 `compaction.compactNow()`**，不会在回合中途强行压缩。这是为了不破坏时间线的维护：`timeline:state` 的提示快照每回合只取一次，回合内依赖最新时间线工具结果补充；在本轮结束后压缩可以保证下一回合重新从完整投影读取最新任务状态。
+- 压缩走 DSH 官方 `compactNow` 空闲维护路径：只替换模型可见的旧历史，不影响会话日志和 `timeline` 投影，因此时间线任务树、进度和报告在压缩后保持不变，后续的时间线更新仍会再次触发压缩。
+- 压缩完成之后才轮到排队的新提示词；失败只记录警告，不会阻塞或取消会话。
+- `cooldownSeconds` 可设置两次触发的额外最小间隔（默认 0）；`enabled: false` 可关闭该特性。DSH 时间线未启用时不会收到这些更新记录，本特性自然不触发。
+
+## 设置 → 增强功能
+
+- Host 的 [`src/core/settings-bridge.js`](src/core/settings-bridge.js) 通过 DSH Connection 的 owner-only RPC 通道（`/deeperseek-harness`）提供读取与保存；[`client.js`](client.js) 在 DSH 设置中注册「增强功能」页（slot `settings.section`）。
+- 页面列出每个特性的开关与字段，字段来自 Feature 定义上的 `settings` 元数据。hashline 的 7 个配置项全部可调；timeline-compact 可调 `triggerOn` 与 `cooldownSeconds`。
+- 保存时用 `configEditor.edit()` 写回本插件行并重新加载插件；不是直接改 `cordis.patch.yml`。页面带 revision 校验：打开后若配置被其他来源修改，保存会提示冲突并要求重新读取。
+- 无 Web 服务、Connection 或配置编辑器的组合不会加载该桥接，也不影响特性本身。
+
 ## 配置
 
 在 profile 的 `cordis.patch.yml` 覆盖 `deeperseek-harness` 行配置（注意：patch 会替换整份 `config`，按需写全）：
@@ -123,14 +141,18 @@ file_revision: r1-REPLACED_BY_REAL_READ
         maxEdits: 100              # 单次 edit 最大操作数
         editMaxFileBytes: 8388608  # edit 原子整文件改写的最大字节数（默认 8 MiB）
         hideApplyPatch: true       # 隐藏旧的 apply_patch
+      timeline-compact:
+        enabled: true
+        triggerOn: task-updates    # task-updates 仅任务树；all-updates 含选择、讨论、优先级、报告
+        cooldownSeconds: 0         # 两次压缩的最小间隔（秒）
 ```
 
-未知特性 id、未知配置键、非法数值都会让插件在加载时给出明确错误，不会静默忽略拼写错误。
+未知特性 id、未知配置键、非法数值都会让插件在加载时给出明确错误，不会静默忽略拼写错误。更推荐直接在 **设置 → 增强功能** 中修改：保存后会经 DSH `configEditor` 写回本插件行并重新加载插件。
 
 ## 卸载与停用
 
 - 插件管理器：移除 `deeperseek-harness`，或关闭 bundle / 该插件行。
-- 只想临时关闭 hashline：把配置中的 `features.hashline.enabled` 设为 `false`。
+- 只想临时关闭某个特性：在 **设置 → 增强功能** 中关闭对应开关并保存，或把配置中的 `features.<id>.enabled` 设为 `false`。
 - 标准 DSH CLI：`dsh plugin --profile desktop remove deeperseek-harness`。
 
 ## 扩展新功能
@@ -141,7 +163,7 @@ file_revision: r1-REPLACED_BY_REAL_READ
 2. 在 [`src/features/index.js`](src/features/index.js) 的数组里追加它。
 3. 为其补测试、文档，并运行 `npm test` 与 `npm run pack:check`。
 
-模板见 [`examples/feature-template.js`](examples/feature-template.js)，完整契约、生命周期与注意事项见 [docs/EXTENDING.md](docs/EXTENDING.md)。特性的 `services` 会自动并入 bundle 的 `inject`；核心统一负责已有 Agent、后续 `agent/created`、Agent 销毁和插件卸载时的安装/释放。
+模板见 [`examples/feature-template.js`](examples/feature-template.js)，完整契约、生命周期与注意事项见 [docs/EXTENDING.md](docs/EXTENDING.md)。特性的 `services` 会自动并入 bundle 的 `inject`；可选提供 `settings: { order, fields }` 元数据让配置项自动出现在「增强功能」页（字段类型支持 `integer`、`boolean`、`enum`）。核心统一负责已有 Agent、后续 `agent/created`、Agent 销毁和插件卸载时的安装/释放。
 
 ## v0.1 已知限制的修复情况
 
@@ -152,7 +174,7 @@ file_revision: r1-REPLACED_BY_REAL_READ
 | 不支持 execution host | **已修复**：已接入 DSH `ExecHostFiles`；需要运行时提供 `@deepseek-ai/dsh-fs-exec-host`。 |
 | 没有单次沙箱提权参数 | **已修复**：按 DSH 沙箱规则声明、校验并审批 `sandbox_permissions` / `justification`。 |
 
-## 已知限制（0.2.0）
+## 已知限制（0.3.0）
 
 - `edit` 为原子整文件改写，仍受 `editMaxFileBytes` 限制；提高上限会相应占用内存。`read` 的流式并不等于 `edit` 可流式写入。
 - `file_revision` 是整文件严格校验：任何其他写入（哪怕在无关位置）都会使旧 token 失效，需要重新 `read`；这是用更多重读换取多行范围内部的安全。
@@ -160,14 +182,15 @@ file_revision: r1-REPLACED_BY_REAL_READ
 - 当前验证环境没有配置真实远端 execution host provider，因此远端路径通过带 fake provider 的单元测试覆盖；本地 `read`/`edit` 与 DSH 沙箱 helper 的真实导入、真实错误已实机验证。
 - 启用 hashline 时旧的 `apply_patch` 被隐藏；`write` 没有改为行锚点语义。未包含 LSP 诊断、格式化或其他编码流程特性。
 - 尚未发布到 npm：当前通过可下载 tarball 或本地目录安装；`npm publish` 需要维护者自行完成。
-- GUI 视觉渲染未通过截图验证（CUA 对当前 Electron 窗口报 `WINDOW_CHANGED`）；中英文 locale、SVG 图标和打包资源已做静态校验。
+- `timeline-compact` 只在安全空闲点（通常是本轮结束）触发，不会在回合中途每次时间线更新后立即压缩；回合内的上下文保护仍由 DSH 自带的阈值/溢出压缩负责。压缩摘要需要额外一次模型调用；没有可用压缩范围或压缩服务不可用时不会写入历史。
+- CUA 对 Electron 窗口的截图仍报 `WINDOW_CHANGED`；设置页的视觉核对通过抓取本窗口自身的 PrintWindow 画面完成（见验证记录）。
 
 ## 开发与验证
 
 ```powershell
 npm test                           # 引擎、FeatureHost、DSH 适配层与包清单测试
 npm run pack:check                 # 校验 manifest、资源与 npm pack 清单
-npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
+npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.3.0.tgz
 ```
 
 本版本针对 DSH `0.3.0-rc.4` 的真实运行时制作；具体测试数量、命令和安装/验证证据见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
@@ -176,10 +199,14 @@ npm pack --pack-destination dist   # 生成 dist/deeperseek-harness-0.2.0.tgz
 
 ```text
 index.js                      Host 入口（bundle 根）
+client.js                     Web Client 入口：「增强功能」设置页
 cordis.patch.yml              bundle 行声明
 src/core/                     配置解析 + FeatureHost 生命周期
 src/features/index.js         唯一特性注册点
 src/features/hashline/        hashline 工具定义、完整性/沙箱/exec-host 接入与 per-Agent 安装
+src/features/timeline-compact/ 时间线更新触发压缩的安全调度与纯分类器
+src/core/settings.js          设置快照、revision 与提交校验
+src/core/settings-bridge.js   Connection RPC 桥（owner-only get/save）
 src/hashline/engine.js        无 DSH 依赖的锚点、流式窗口、revision、补丁纯函数
 src/integrations/             DSH 随附可选包的惰性运行时桥
 tests/                        node:test 测试

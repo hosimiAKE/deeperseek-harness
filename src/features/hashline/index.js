@@ -56,6 +56,18 @@ export const hashlineFeature = {
   /** Additional Host services required by this feature (merged into the bundle inject list). */
   services: ['fs', 'workingDirectory'],
   validateConfig: validateHashlineConfig,
+  settings: {
+    order: 10,
+    fields: [
+      { key: 'readLimit', kind: 'integer', min: 1 },
+      { key: 'readMaxLineLength', kind: 'integer', min: 1 },
+      { key: 'readMaxBytes', kind: 'integer', min: 128 },
+      { key: 'maxEchoAnchors', kind: 'integer', min: 0 },
+      { key: 'maxEdits', kind: 'integer', min: 1 },
+      { key: 'editMaxFileBytes', kind: 'integer', min: 128 },
+      { key: 'hideApplyPatch', kind: 'boolean' },
+    ],
+  },
 
   /**
    * Install on one Agent's own scope, so read/edit shadow the inherited

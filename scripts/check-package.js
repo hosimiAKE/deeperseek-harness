@@ -27,11 +27,21 @@ check(pkg.dependencies === undefined || Object.keys(pkg.dependencies).length ===
 check(pkg.peerDependencies?.['@deepseek-ai/dsh-fs-exec-host'] === '0.3.0-rc.4' && pkg.peerDependencies?.['@deepseek-ai/dsh-sandbox'] === '0.3.0-rc.4', 'DSH runtime helper peers must pin 0.3.0-rc.4')
 check(pkg.exports?.['./icon'] === './icon.svg', 'exports["./icon"] must point at icon.svg')
 check(pkg.exports?.['./locale/*.json'] === './locale/*.json', 'locale export is required for display metadata')
+check(pkg.exports?.['./client'] === './client.js', 'exports["./client"] must point at client.js')
+check(pkg.dsh?.client?.platform === 'web', 'dsh.client.platform must be web')
+check(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-connection'), 'dsh.client.inject must order the Connection client')
+check(Array.isArray(pkg.dsh?.client?.inject) && pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'), 'dsh.client.inject must order the locale client')
+check(Array.isArray(pkg.files) && pkg.files.includes('client.js'), 'client.js must ship in files')
 
 const required = [
   'index.js',
   'cordis.patch.yml',
   'src/features/index.js',
+  'client.js',
+  'src/features/timeline-compact/index.js',
+  'src/features/timeline-compact/triggers.js',
+  'src/core/settings.js',
+  'src/core/settings-bridge.js',
   'src/features/hashline/index.js',
   'src/features/hashline/tools.js',
   'src/hashline/engine.js',
