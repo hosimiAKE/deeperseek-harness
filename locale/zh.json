@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH 编码工具箱",
+    "description": "面向 DeepSeek Harness 的编码增强集合。hashline 特性用流式、带整文件 revision 保护的版本替换 read 与 edit：read 返回带内容哈希的行锚点（LINE#HASH|内容）和 file_revision；edit 基于锚点原子地批量替换、插入或删除，只要被引用的锚点或 file_revision 过期就拒绝写入。支持 execution host 与单次沙箱提权。write 仍用于新建或整文件覆盖；启用 hashline 时旧的 apply_patch 会被隐藏。关闭该特性或插件即可恢复内置工具。"
+  }
+}

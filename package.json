@@ -1,0 +1,59 @@
+{
+  "name": "dsh-coder-kit",
+  "version": "0.2.0",
+  "description": "Practical coding enhancements for DeepSeek Harness, starting with revision-guarded, streaming hashline read/edit tools.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./features": "./src/features/index.js",
+    "./hashline": "./src/hashline/engine.js"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "src",
+    "locale",
+    "docs",
+    "examples",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-fs-exec-host": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-sandbox": "0.3.0-rc.4"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-fs-exec-host": { "optional": true },
+    "@deepseek-ai/dsh-sandbox": { "optional": true }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/hashline-engine.test.js tests/feature-host.test.js tests/hashline-feature.test.js tests/package.test.js",
+    "pack:check": "node scripts/check-package.js"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "hashline",
+    "coding-agent",
+    "file-editing"
+  ],
+  "license": "MIT"
+}
